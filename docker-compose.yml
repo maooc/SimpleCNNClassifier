@@ -1,0 +1,65 @@
+services:
+  # 训练服务
+  train:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnn_classifier_train
+    volumes:
+      - ./logs:/app/logs
+      - ./dataset_reduced:/app/dataset_reduced
+      - ./:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: python train.py
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # 推理服务 (FastAPI)
+  inference:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnn_classifier_inference
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+      - ./:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    restart: unless-stopped
+
+  # 评估服务
+  eval:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnn_classifier_eval
+    volumes:
+      - ./logs:/app/logs
+      - ./dataset_reduced:/app/dataset_reduced
+      - ./:/app
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: python eval.py
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
