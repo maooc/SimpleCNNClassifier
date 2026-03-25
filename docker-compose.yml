@@ -1,0 +1,72 @@
+version: '3.8'
+
+services:
+  training:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simplecnn-training
+    working_dir: /app
+    volumes:
+      - ./dataset_reduced:/app/dataset_reduced
+      - ./logs:/app/logs
+    command: python train_simple.py
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    profiles:
+      - train
+
+  inference:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simplecnn-inference
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/app/logs
+    command: uvicorn app:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    profiles:
+      - inference
+
+  evaluation:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simplecnn-evaluation
+    working_dir: /app
+    volumes:
+      - ./dataset_reduced:/app/dataset_reduced
+      - ./logs:/app/logs
+    command: python eval.py
+    profiles:
+      - eval
+
+  dev:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: simplecnn-dev
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app
+      - ./dataset_reduced:/app/dataset_reduced
+      - ./logs:/app/logs
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+    profiles:
+      - dev
+
+volumes:
+  logs:
