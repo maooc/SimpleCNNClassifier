@@ -52,7 +52,7 @@ train_dataloader = torch.utils.data.DataLoader(train_dataset, batch_size=batch_s
 
 #%% Iterable on dataloader
 dataiter = iter(train_dataloader)
-images, labels = dataiter.next()
+images, labels = next(dataiter)
 
 # Show the batch of input images as grid
 imshow(torchvision.utils.make_grid(images), mean=mean_norm, std=std_norm)
@@ -121,6 +121,19 @@ if not os.path.exists(logs_dir):
     os.makedirs(logs_dir)
 PATH = os.path.join(logs_dir, 'dog_vs_cat.pth')
 torch.save(net.state_dict(), PATH)
+
+import json
+model_info = {
+    'model_type': 'NetExample',
+    'num_classes': NUM_CLASSES,
+    'channels': CHANNELS,
+    'classes': classes,
+    'classes_dict': classes_dict
+}
+info_path = os.path.join(logs_dir, 'model_info.json')
+with open(info_path, 'w') as f:
+    json.dump(model_info, f, indent=2)
+print(f"模型信息已保存到: {info_path}")
 
 #%% Save traced model (e.g. use in a C++ project)
 net.eval()
