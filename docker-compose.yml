@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  # 训练服务
+  train:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnn-classifier-train
+    volumes:
+      # 挂载数据集目录
+      - ./dataset_reduced:/app/dataset_reduced:ro
+      # 挂载输出目录（保存模型和日志）
+      - ./logs:/app/logs
+      - ./models:/app/models
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: python train.py
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    profiles:
+      - train
+
+  # 推理 API 服务
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnn-classifier-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # 挂载模型文件
+      - ./logs:/app/logs:ro
+      - ./models:/app/models:ro
+    environment:
+      - MODEL_PATH=/app/logs/dog_vs_cat.pth
+      - PYTHONUNBUFFERED=1
+    command: uvicorn app:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    profiles:
+      - api
+
+  # 评估服务
+  eval:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnn-classifier-eval
+    volumes:
+      - ./dataset_reduced:/app/dataset_reduced:ro
+      - ./logs:/app/logs:ro
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: python eval.py
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    profiles:
+      - eval
+
+  # 数据集准备服务
+  prepare:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: cnn-classifier-prepare
+    volumes:
+      - ./dataset:/app/dataset:ro
+      - ./dataset_reduced:/app/dataset_reduced
+    environment:
+      - PYTHONUNBUFFERED=1
+    command: python prepare_dataset.py
+    profiles:
+      - prepare
