@@ -1,0 +1,55 @@
+# SimpleCNN Configuration File
+# This is a YAML configuration file for training and inference
+
+# Data Configuration
+data:
+  train_dir: "dataset_reduced/train"
+  val_dir: "dataset_reduced/val"
+  test_dir: "dataset_reduced/val"
+  image_size: 224
+  num_workers: 4
+  augment: true
+
+# Model Configuration
+model:
+  name: "SimpleCNN"
+  in_channels: 3
+  num_classes: 2
+  dropout: 0.5
+  compile: false  # Enable torch.compile for PyTorch 2.x
+
+# Training Configuration
+training:
+  epochs: 50
+  batch_size: 32
+  lr: 0.001
+  weight_decay: 0.0001
+  optimizer: "adam"  # adam, sgd, adamw
+  scheduler: "plateau"  # plateau, step, cosine
+  early_stopping:
+    enabled: true
+    patience: 10
+  save_best_only: true
+  log_interval: 10
+
+# Device Configuration
+device:
+  type: "auto"  # auto, cpu, cuda, mps
+  use_amp: false  # Automatic Mixed Precision
+
+# Checkpoint Configuration
+checkpoint:
+  save_dir: "checkpoints"
+  resume: null  # Path to checkpoint to resume from
+
+# Logging Configuration
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  use_tensorboard: false
+  log_dir: "logs"
+
+# Inference Configuration
+inference:
+  batch_size: 32
+  save_predictions: true
+  output_dir: "results"
